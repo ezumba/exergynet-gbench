@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "exergynet-gbench"
-version = "0.1.0rc2"
+version = "0.1.0"
 description = "Google DeepMind gBench compatibility adapter and persistent-state efficiency plugin for ExergyNet."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -24,7 +24,7 @@ classifiers = [
 ]
 dependencies = [
     "httpx>=0.27.0,<1.0",
-    "exergynet>=0.1.0rc2",
+    "exergynet>=0.1.0",
 ]
 
 [project.urls]

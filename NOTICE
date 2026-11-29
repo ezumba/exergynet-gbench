@@ -1,10 +1,8 @@
-ExergyNet gBench Integration (`exergynet-gbench`)
+ExergyNet gBench Integration (exergynet-gbench)
 Copyright 2026 Ezumba Dynasty Trust
 
-External public developer distribution maintained by EDT INC (ai@exergynet.org).
+Public integration adapter and evaluation plugin maintained by EDT INC (ai@exergynet.org).
 
-CANDIDATE NOTICE — LICENSE APPROVAL GATE:
-Apache-2.0 licensing on this repository is prepared as a release candidate
-pending express confirmation by the authorized rights holder. This package
-contains only external OpenAI-compatible adapter code and evaluation plugins,
-excluding all proprietary ExergyNet computational substrate implementations.
+This product includes software licensed under the Apache License, Version 2.0.
+This repository contains solely external OpenAI-compatible adapter interfaces and
+general-purpose evaluation plugins, excluding proprietary ExergyNet substrate code.

@@ -3,7 +3,7 @@
 from .adapter import AdapterConfig, ExergyNetGbenchAdapter
 from .compare import ComparisonSummary, compare_runs, mcnemar_exact_p
 
-__version__ = "0.1.0rc2"
+__version__ = "0.1.0"
 
 __all__ = [
     "__version__",
