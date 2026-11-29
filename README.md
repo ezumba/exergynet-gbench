@@ -17,7 +17,7 @@ pip install exergynet-gbench
 
 ## Reproducible Benchmark: EDT-BENCH-003-GBENCH
 
-`exergynet-gbench==0.1.0` was qualified live with `gbench==0.5.0.post1` on `https://portal.exergynet.org` in **[EDT-BENCH-003-GBENCH](https://exergynet.org/research-edt-bench-003.html)** across all 500 LongMemEval-S questions (`vanguard-pro`, blinded `vanguard-ultra` judge):
+`exergynet-gbench==0.1.0` was qualified live with `gbench==0.5.0.post1` on `https://portal.exergynet.org` in **[EDT-BENCH-003-GBENCH](https://exergynet.org/research-edt-bench-003.html)** across all 500 LongMemEval-S questions (`vanguard-pro`, blinded `vanguard-ultra` judge). The governed experimental arm uses ExergyNet's published persistent-context integration to prepare question-specific context, followed by inference through the same Vanguard Pro serving interface used by the conventional comparison arm:
 
 ```bash
 export EXERGYNET_API_KEY="sk-exergy-..."
