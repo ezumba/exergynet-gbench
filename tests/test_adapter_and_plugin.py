@@ -14,7 +14,16 @@ def _mock_exergynet_upstream(request: httpx.Request) -> httpx.Response:
     if request.url.path == "/api/omega/models":
         return httpx.Response(
             200,
-            json={"models": [{"id": "vanguard-standard", "context_window": 131072}]},
+            json={
+                "models": [
+                    {
+                        "model_id": "vanguard-engine",
+                        "provider": "exergynet",
+                        "context_limit": 32768,
+                    }
+                ],
+                "total": 1,
+            },
         )
     if request.url.path == "/api/xlmp/ingest":
         return httpx.Response(
@@ -68,8 +77,10 @@ def test_adapter_models_and_vllm_field_stripping():
     ) as adapter:
         r_models = httpx.get(f"{adapter.base_url}/models")
         assert r_models.status_code == 200
-        ids = [m["id"] for m in r_models.json()["data"]]
-        assert "vanguard-standard" in ids
+        models = {m["id"]: m for m in r_models.json()["data"]}
+        assert "vanguard-standard" in models
+        assert "vanguard-engine" in models
+        assert models["vanguard-engine"]["max_model_len"] == 32768
 
         r_chat = httpx.post(
             f"{adapter.base_url}/chat/completions",

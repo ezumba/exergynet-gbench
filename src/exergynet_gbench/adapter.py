@@ -103,29 +103,32 @@ class ExergyNetGbenchAdapter:
 
     def list_models(self, incoming_auth: Optional[str] = None) -> Dict[str, Any]:
         headers = self._upstream_headers(incoming_auth)
+        discovered: Dict[str, Dict[str, Any]] = {
+            m["id"]: dict(m) for m in DEFAULT_MODELS
+        }
         try:
             resp = self._http.get("/api/omega/models", headers=headers)
             if resp.status_code == 200:
                 payload = resp.json()
                 raw_models = payload.get("models") or []
-                if raw_models:
-                    data = []
-                    for item in raw_models:
-                        mid = item.get("id") or item.get("name")
-                        if mid:
-                            data.append(
-                                {
-                                    "id": mid,
-                                    "object": "model",
-                                    "owned_by": "exergynet",
-                                    "max_model_len": item.get("context_window", 131072),
-                                }
-                            )
-                    if data:
-                        return {"object": "list", "data": data}
+                for item in raw_models:
+                    mid = item.get("id") or item.get("model_id") or item.get("name")
+                    if mid:
+                        ctx = (
+                            item.get("max_model_len")
+                            or item.get("context_window")
+                            or item.get("context_limit")
+                            or 131072
+                        )
+                        discovered[mid] = {
+                            "id": mid,
+                            "object": "model",
+                            "owned_by": item.get("provider", "exergynet"),
+                            "max_model_len": int(ctx),
+                        }
         except httpx.HTTPError:
             pass
-        return {"object": "list", "data": list(DEFAULT_MODELS)}
+        return {"object": "list", "data": list(discovered.values())}
 
     def _govern_messages(
         self,
