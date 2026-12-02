@@ -1,0 +1,363 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://exergynet.org/schemas/epies-001-v1.1-rc1.json",
+  "title": "EPIES-001-v1.1-RC1 Persistent Intelligence Evaluation Submission Schema",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "nonPlaceholderId": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 160,
+      "pattern": "^(?!placeholder|PLACEHOLDER|test_placeholder|dummy|DUMMY|tbd$|TBD$|n/a$|N/A$|unknown$|UNKNOWN$|none$|NONE$)[A-Za-z0-9._:/-]+$"
+    },
+    "nonEmptyLabel": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 240
+    },
+    "sha256Hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "nonNegNumber": {
+      "type": "number",
+      "minimum": 0
+    },
+    "latencySummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["p50", "p95", "p99"],
+      "properties": {
+        "p50": { "$ref": "#/$defs/nonNegNumber" },
+        "p95": { "$ref": "#/$defs/nonNegNumber" },
+        "p99": { "$ref": "#/$defs/nonNegNumber" }
+      }
+    }
+  },
+  "required": [
+    "standard_version",
+    "campaign_id",
+    "submission_utc",
+    "track",
+    "dataset",
+    "dataset_version",
+    "dataset_sha256",
+    "dataset_subset_manifest",
+    "arm_id",
+    "implementation_type",
+    "implementation_version",
+    "configuration_identity",
+    "answer_provider",
+    "answer_model",
+    "judge_provider",
+    "judge_model",
+    "prompt_budget_tokens",
+    "prompt_budget_kind",
+    "output_budget_tokens",
+    "internal_dependencies",
+    "resource_accounting_methodology",
+    "statistical_comparison_config",
+    "metrics",
+    "artifacts_sha256"
+  ],
+  "properties": {
+    "standard_version": { "const": "EPIES-001-v1.1-RC1" },
+    "campaign_id": { "$ref": "#/$defs/nonPlaceholderId" },
+    "submission_utc": { "type": "string", "format": "date-time" },
+    "track": {
+      "enum": [
+        "TRACK_A_CONTROLLED",
+        "TRACK_B_NATIVE",
+        "TRACK_C_CONSTRAINED",
+        "TRACK_D_SCALING",
+        "TRACK_E_LIFECYCLE"
+      ]
+    },
+    "dataset": { "$ref": "#/$defs/nonPlaceholderId" },
+    "dataset_version": { "$ref": "#/$defs/nonEmptyLabel" },
+    "dataset_sha256": { "$ref": "#/$defs/sha256Hex" },
+    "dataset_subset_manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["selection_method", "seed", "expected_n", "subset_sha256"],
+      "properties": {
+        "selection_method": { "type": "string", "minLength": 3 },
+        "seed": { "type": ["integer", "null"] },
+        "expected_n": { "type": "integer", "minimum": 1 },
+        "subset_sha256": { "$ref": "#/$defs/sha256Hex" },
+        "categories": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "arm_id": { "$ref": "#/$defs/nonPlaceholderId" },
+    "implementation_type": {
+      "enum": [
+        "HOSTED_COMMERCIAL_SAAS",
+        "OPEN_SOURCE_SELF_HOSTED",
+        "LOCAL_OSS_PRODUCTION",
+        "LOCAL_RELEASE_CANDIDATE",
+        "LOCAL_REFERENCE_BASELINE",
+        "DIAGNOSTIC_REFERENCE"
+      ]
+    },
+    "implementation_version": { "$ref": "#/$defs/nonEmptyLabel" },
+    "configuration_identity": { "$ref": "#/$defs/nonEmptyLabel" },
+    "answer_provider": { "$ref": "#/$defs/nonPlaceholderId" },
+    "answer_model": { "$ref": "#/$defs/nonPlaceholderId" },
+    "answer_model_revision": { "type": ["string", "null"], "minLength": 1 },
+    "revision_observability_boundary": { "type": ["string", "null"], "minLength": 5 },
+    "judge_provider": { "$ref": "#/$defs/nonPlaceholderId" },
+    "judge_model": { "$ref": "#/$defs/nonPlaceholderId" },
+    "judge_model_revision": { "type": ["string", "null"], "minLength": 1 },
+    "judge_revision_observability_boundary": { "type": ["string", "null"], "minLength": 5 },
+    "prompt_budget_tokens": { "type": "integer", "minimum": 1 },
+    "prompt_budget_kind": {
+      "enum": ["EVIDENCE_ONLY_BUDGET", "TOTAL_PROMPT_BUDGET", "MODEL_CONTEXT_WINDOW"]
+    },
+    "output_budget_tokens": { "type": "integer", "minimum": 1 },
+    "internal_dependencies": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["extractor_llm", "embedder", "storage_engine", "reranker"],
+      "properties": {
+        "extractor_llm": { "type": ["string", "null"] },
+        "embedder": { "type": ["string", "null"] },
+        "storage_engine": { "type": ["string", "null"] },
+        "reranker": { "type": ["string", "null"] }
+      }
+    },
+    "resource_accounting_methodology": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tariff_basis",
+        "tariff_provenance",
+        "metering_scope",
+        "child_processes_included",
+        "energy_telemetry_source",
+        "local_compute_rates_usd"
+      ],
+      "properties": {
+        "tariff_basis": { "type": "string", "minLength": 3 },
+        "tariff_provenance": { "type": "string", "minLength": 3 },
+        "metering_scope": { "enum": ["MEASURED", "ATTRIBUTED_TARIFF", "MODELED_ESTIMATE", "MIXED_MEASURED_AND_ATTRIBUTED"] },
+        "child_processes_included": { "type": "boolean" },
+        "energy_telemetry_source": { "enum": ["ENERGY_NOT_OBSERVABLE", "NVML_DCGM", "HOST_RAPL"] },
+        "local_compute_rates_usd": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cpu_per_vcpu_hr", "ram_per_gib_hr", "storage_per_gb_month"],
+          "properties": {
+            "cpu_per_vcpu_hr": { "$ref": "#/$defs/nonNegNumber" },
+            "ram_per_gib_hr": { "$ref": "#/$defs/nonNegNumber" },
+            "storage_per_gb_month": { "$ref": "#/$defs/nonNegNumber" }
+          }
+        }
+      }
+    },
+    "statistical_comparison_config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reference_arm_id",
+        "confidence_level",
+        "bootstrap_resamples",
+        "bootstrap_seed",
+        "correction_method",
+        "non_inferiority_margin_pp",
+        "comparison_family_size"
+      ],
+      "properties": {
+        "reference_arm_id": { "type": ["string", "null"] },
+        "confidence_level": { "type": "number", "exclusiveMinimum": 0.5, "exclusiveMaximum": 1.0 },
+        "bootstrap_resamples": { "type": "integer", "minimum": 1000 },
+        "bootstrap_seed": { "type": "integer" },
+        "correction_method": { "enum": ["HOLM_BONFERRONI", "NONE_SINGLE_COMPARISON"] },
+        "non_inferiority_margin_pp": { "type": "number", "maximum": 0.0 },
+        "comparison_family_size": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "certification_claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requested_level"],
+      "properties": {
+        "requested_level": { "enum": ["E0", "E1", "E2", "E3", "E4"] },
+        "independent_reproduction_evidence": { "type": ["string", "null"] }
+      }
+    },
+    "track_c_config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_token_budget",
+        "total_prompt_budget_enforced",
+        "tokenizer_name",
+        "mean_total_prompt_tokens",
+        "max_observed_total_prompt_tokens",
+        "within_total_prompt_budget"
+      ],
+      "properties": {
+        "evidence_token_budget": { "type": "integer", "minimum": 1 },
+        "total_prompt_budget_enforced": { "type": ["integer", "null"], "minimum": 1 },
+        "tokenizer_name": { "type": "string", "minLength": 2 },
+        "mean_total_prompt_tokens": { "$ref": "#/$defs/nonNegNumber" },
+        "max_observed_total_prompt_tokens": { "$ref": "#/$defs/nonNegNumber" },
+        "within_total_prompt_budget": { "type": "boolean" }
+      }
+    },
+    "track_d_config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scaling_class", "corpus_token_counting_method", "scale_points"],
+      "properties": {
+        "scaling_class": {
+          "enum": [
+            "SYNTHETIC_COMPACT_INDEX_RETRIEVAL",
+            "PRODUCTION_VMN_RETRIEVAL",
+            "END_TO_END_ANSWER_GENERATION"
+          ]
+        },
+        "corpus_token_counting_method": {
+          "enum": ["ACTUAL_TOKENIZER", "ESTIMATED_BYTES_PER_TOKEN"]
+        },
+        "scale_points": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "corpus_tokens", "token_count_basis", "p50_retrieval_ms", "peak_rss_mb"],
+            "properties": {
+              "label": { "type": "string" },
+              "corpus_tokens": { "type": "integer", "minimum": 1 },
+              "token_count_basis": { "enum": ["ACTUAL_TOKENIZER", "ESTIMATED"] },
+              "p50_retrieval_ms": { "$ref": "#/$defs/nonNegNumber" },
+              "peak_rss_mb": { "$ref": "#/$defs/nonNegNumber" }
+            }
+          }
+        }
+      }
+    },
+    "track_e_config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lifecycle_class", "write_query_ratios", "mutation_and_restart_verified", "amortization_basis"],
+      "properties": {
+        "lifecycle_class": { "enum": ["FULL_PERSISTENT_LIFECYCLE", "MODELED_AMORTIZATION"] },
+        "write_query_ratios": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^1:[0-9]+$" }
+        },
+        "mutation_and_restart_verified": { "type": "boolean" },
+        "amortization_basis": { "enum": ["DIRECTLY_EXECUTED", "MODELED_ESTIMATE"] }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "n",
+        "correct",
+        "accuracy_pct",
+        "failed_count",
+        "failure_rate_pct",
+        "prompt_tokens_mean",
+        "completion_tokens_mean",
+        "tokens_per_correct_answer",
+        "retrieval_latency_ms",
+        "e2e_latency_ms",
+        "cost_breakdown",
+        "marginal_cost_usd_total",
+        "lifecycle_cost_usd_total",
+        "energy_per_correct_answer"
+      ],
+      "properties": {
+        "n": { "type": "integer", "minimum": 1 },
+        "correct": { "type": "integer", "minimum": 0 },
+        "accuracy_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "failed_count": { "type": "integer", "minimum": 0 },
+        "failure_rate_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "prompt_tokens_mean": { "$ref": "#/$defs/nonNegNumber" },
+        "completion_tokens_mean": { "$ref": "#/$defs/nonNegNumber" },
+        "tokens_per_correct_answer": { "type": ["number", "null"], "minimum": 0 },
+        "retrieval_latency_ms": { "$ref": "#/$defs/latencySummary" },
+        "e2e_latency_ms": { "$ref": "#/$defs/latencySummary" },
+        "cost_breakdown": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "initial_ingestion_usd",
+            "incremental_writes_usd",
+            "memory_maintenance_usd",
+            "retrieval_usd",
+            "answer_generation_usd",
+            "independent_judging_usd",
+            "retries_and_failures_usd",
+            "local_compute_ram_storage_usd"
+          ],
+          "properties": {
+            "initial_ingestion_usd": { "$ref": "#/$defs/nonNegNumber" },
+            "incremental_writes_usd": { "$ref": "#/$defs/nonNegNumber" },
+            "memory_maintenance_usd": { "$ref": "#/$defs/nonNegNumber" },
+            "retrieval_usd": { "$ref": "#/$defs/nonNegNumber" },
+            "answer_generation_usd": { "$ref": "#/$defs/nonNegNumber" },
+            "independent_judging_usd": { "$ref": "#/$defs/nonNegNumber" },
+            "retries_and_failures_usd": { "$ref": "#/$defs/nonNegNumber" },
+            "local_compute_ram_storage_usd": { "$ref": "#/$defs/nonNegNumber" }
+          }
+        },
+        "marginal_cost_usd_total": { "$ref": "#/$defs/nonNegNumber" },
+        "lifecycle_cost_usd_total": { "$ref": "#/$defs/nonNegNumber" },
+        "energy_per_correct_answer": {
+          "oneOf": [
+            { "const": "ENERGY_NOT_OBSERVABLE" },
+            { "$ref": "#/$defs/nonNegNumber" }
+          ]
+        },
+        "category_metrics": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["n", "correct", "accuracy_pct"],
+            "properties": {
+              "n": { "type": "integer", "minimum": 1 },
+              "correct": { "type": "integer", "minimum": 0 },
+              "accuracy_pct": { "type": "number", "minimum": 0, "maximum": 100 }
+            }
+          }
+        }
+      }
+    },
+    "artifacts_sha256": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/sha256Hex" }
+    }
+  },
+  "allOf": [
+    {
+      "anyOf": [
+        { "required": ["answer_model_revision"], "properties": { "answer_model_revision": { "type": "string", "minLength": 1 } } },
+        { "required": ["revision_observability_boundary"], "properties": { "revision_observability_boundary": { "type": "string", "minLength": 5 } } }
+      ]
+    },
+    {
+      "if": { "properties": { "track": { "const": "TRACK_C_CONSTRAINED" } } },
+      "then": { "required": ["track_c_config"] }
+    },
+    {
+      "if": { "properties": { "track": { "const": "TRACK_D_SCALING" } } },
+      "then": { "required": ["track_d_config"] }
+    },
+    {
+      "if": { "properties": { "track": { "const": "TRACK_E_LIFECYCLE" } } },
+      "then": { "required": ["track_e_config"] }
+    }
+  ]
+}

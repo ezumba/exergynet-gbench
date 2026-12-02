@@ -1,33 +1,65 @@
-# `exergynet-gbench`
+# exergynet-gbench
 
-Google DeepMind `gbench` integration adapter and general-purpose **Persistent State Computational Efficiency** evaluation plugin for ExergyNet.
-
-Licensed under Apache-2.0. Maintained by EDT INC (`ai@exergynet.org`).
+Official Google DeepMind `gbench` compatibility adapter, persistent-state efficiency evaluation plugin, and **`EPIES-001-v1.1-RC1`** evidence verification & benchmark workflow CLI for ExergyNet. Published by **EDT INC** (`ai@exergynet.org`).
 
 ## Installation
 
 ```bash
-pip install exergynet-gbench
+pip install exergynet-gbench==0.2.0
+# Optional gBench runtime extra:
+pip install "exergynet-gbench[gbench]==0.2.0"
 ```
 
-## Components
-1. **`exergynet_gbench.adapter`**: Lightweight HTTP compatibility shim exposing OpenAI-compatible `/v1/models` and `/v1/chat/completions` for `gbench --remote-endpoint`, forwarding cleanly to ExergyNet Portal (`portal.exergynet.org`) and optionally mediating persistent state via `/api/xlmp/ingest` + `/api/xlmp/zk-query`.
-2. **`exergynet_gbench.plugins.persistent_state_efficiency`**: A `gbench`-native evaluation plugin (`--eval-plugins-dir`) measuring multi-session persistent-state recall accuracy and prompt-token efficiency on synthetic session corpora.
-3. **`exergynet_gbench.compare`**: Statistical paired comparison (`McNemar` test, token delta, P50/P95 latency) between Configuration A (conventional full-context) and Configuration B (ExergyNet governed context), without fabricating unmeasured energy claims.
+## EPIES-001-v1.1-RC1 Developer Workflow (`exergynet-epies`)
 
-## Reproducible Benchmark: EDT-BENCH-003-GBENCH
-
-`exergynet-gbench==0.1.0` was qualified live with `gbench==0.5.0.post1` on `https://portal.exergynet.org` in **[EDT-BENCH-003-GBENCH](https://exergynet.org/research-edt-bench-003.html)** across all 500 LongMemEval-S questions (`vanguard-pro`, blinded `vanguard-ultra` judge). The governed experimental arm uses ExergyNet's published persistent-context integration to prepare question-specific context, followed by inference through the same Vanguard Pro serving interface used by the conventional comparison arm:
+Verify submission bundles, independently reconstruct metrics from raw per-question JSONLs, generate certification reports, and run bounded evaluations directly from the CLI:
 
 ```bash
-export EXERGYNET_API_KEY="sk-exergy-..."
-pip install exergynet==0.1.0 exergynet-gbench==0.1.0 gbench==0.5.0.post1
+# Verify an E3 positive-control submission bundle
+exergynet-epies verify ./xlmp_rc_v2_gemini38_n500 --min-level E3 --json
+
+# Reconstruct metrics, latencies, and separated lifecycle costs
+exergynet-epies reconstruct ./xlmp_rc_v2_gemini38_n500 --output reconstructed.json
+
+# Generate human-readable or machine-readable EPIES certification report
+exergynet-epies report ./xlmp_rc_v2_gemini38_n500 --format text
+
+# Run a bounded offline persistent-state evaluation and emit a verified EPIES bundle (< 15s, $0.00)
+exergynet-epies eval-demo --out /tmp/my_epies_demo --architecture my-memory-arch
 ```
 
-See the full methodology, verified comparative results, and standalone verification script:
-- [ExergyNet Research Portal](https://exergynet.org/research-edt-bench-003.html)
-- [GitHub Benchmark Repository](https://github.com/ezumba/exergynet-research/tree/main/benchmarks/EDT-BENCH-003)
-- [Hugging Face Dataset](https://huggingface.co/datasets/exergynet/ExergyNet-LongMemEval-S-EDT-BENCH-003-gBench)
-- [Hugging Face Evidence Explorer](https://huggingface.co/spaces/exergynet/ExergyNet-Evidence-Explorer)
+## Python API
 
-Maintained by **EDT INC** (`ai@exergynet.org`).
+```python
+from exergynet_gbench import (
+    evaluate_memory_architecture,
+    validate_bundle,
+    reconstruct_metrics,
+    format_certification_report,
+)
+
+result = evaluate_memory_architecture(
+    arm_id="my-custom-retriever",
+    out_dir="/tmp/my_bundle",
+    retriever_fn=lambda ctx, q: ctx,
+)
+print(format_certification_report(result["verification"]))
+```
+
+## gBench Compatibility Adapter (`exergynet-gbench-adapter`)
+
+```bash
+export EXERGYNET_API_KEY="<your-portal-api-key>"
+exergynet-gbench-adapter --mode exergynet_governed --port 8091
+```
+
+## Verified Research & Standards Links
+
+- **EPIES-001-v1.1-RC1 Standard & Validator:** https://github.com/ezumba/exergynet-research/tree/main/standards/EPIES-001
+- **EDT-BENCH-005-PIQ Competitive Report & Leaderboards:** https://exergynet.org/research-edt-bench-005-piq.html
+- **Developer Onboarding Guide:** https://exergynet.org/epies-001-onboarding.html
+- **Hugging Face Dataset:** https://huggingface.co/datasets/exergynet/ExergyNet-EPIES-001-EDT-BENCH-005-PIQ
+- **Evidence Explorer Space:** https://huggingface.co/spaces/exergynet/ExergyNet-Evidence-Explorer
+- **EDT-BENCH-003-GBENCH (DOI 10.5281/zenodo.24685204):** https://exergynet.org/research-edt-bench-003.html
+
+*License: Apache-2.0. Neither Google DeepMind nor Hugging Face endorsed or audited these results.*
