@@ -5,9 +5,9 @@ Official Google DeepMind `gbench` compatibility adapter, persistent-state effici
 ## Installation
 
 ```bash
-pip install exergynet-gbench==0.2.0
+pip install exergynet-gbench==0.2.1
 # Optional gBench runtime extra:
-pip install "exergynet-gbench[gbench]==0.2.0"
+pip install "exergynet-gbench[gbench]==0.2.1"
 ```
 
 ## EPIES-001-v1.1-RC1 Developer Workflow (`exergynet-epies`)
@@ -55,7 +55,9 @@ exergynet-gbench-adapter --mode exergynet_governed --port 8091
 
 ## Verified Research & Standards Links
 
+- **Permanent Zenodo Archive (DOI):** https://doi.org/10.5281/zenodo.24763046 (Concept DOI: `10.5281/zenodo.24763045`)
 - **EPIES-001-v1.1-RC1 Standard & Validator:** https://github.com/ezumba/exergynet-research/tree/main/standards/EPIES-001
+- **Independent E4 Reproduction Invitation:** https://github.com/ezumba/exergynet-research/blob/main/standards/EPIES-001/E4_INDEPENDENT_REPRODUCTION_INVITATION.md
 - **EDT-BENCH-005-PIQ Competitive Report & Leaderboards:** https://exergynet.org/research-edt-bench-005-piq.html
 - **Developer Onboarding Guide:** https://exergynet.org/epies-001-onboarding.html
 - **Hugging Face Dataset:** https://huggingface.co/datasets/exergynet/ExergyNet-EPIES-001-EDT-BENCH-005-PIQ

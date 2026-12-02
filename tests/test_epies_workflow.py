@@ -15,8 +15,8 @@ from exergynet_gbench import (
 from exergynet_gbench.epies.cli import main as epies_cli_main
 
 
-def test_version_is_0_2_0():
-    assert __version__ == "0.2.0"
+def test_version_is_0_2_1():
+    assert __version__ == "0.2.1"
 
 
 def test_evaluate_memory_architecture_generates_valid_bundle(tmp_path: Path):

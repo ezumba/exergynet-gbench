@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "exergynet-gbench"
-version = "0.2.0"
+version = "0.2.1"
 description = "Google DeepMind gBench compatibility adapter, persistent-state efficiency plugin, and EPIES-001-v1.1-RC1 evaluation & verification toolkit for ExergyNet."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -35,6 +35,7 @@ Homepage = "https://exergynet.org"
 Repository = "https://github.com/ezumba/exergynet-gbench"
 Documentation = "https://exergynet.org/epies-001-onboarding.html"
 Research = "https://github.com/ezumba/exergynet-research/tree/main/standards/EPIES-001"
+DOI = "https://doi.org/10.5281/zenodo.24763046"
 
 [project.optional-dependencies]
 gbench = ["gbench>=0.5.0"]
