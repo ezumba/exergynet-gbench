@@ -64,6 +64,9 @@ exergynet-gbench-adapter --mode exergynet_governed --port 8091
 - **Evidence Explorer Space:** https://huggingface.co/spaces/exergynet/ExergyNet-Evidence-Explorer
 - **EDT-BENCH-003-GBENCH (DOI 10.5281/zenodo.24685204):** https://exergynet.org/research-edt-bench-003.html
 
+
+- **EPIES-001 Track F (Proposed Extension, DOI 10.5281/zenodo.24901534):** [docs/EPIES_001_TRACK_F.md](docs/EPIES_001_TRACK_F.md) · [PCQ Benchmark (10.5281/zenodo.24901526)](https://doi.org/10.5281/zenodo.24901526) · [ACQ-L1 Benchmark (10.5281/zenodo.24901532)](https://doi.org/10.5281/zenodo.24901532)
+
 *License: Apache-2.0. Neither Google DeepMind nor Hugging Face endorsed or audited these results.*
 
 

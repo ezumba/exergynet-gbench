@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://exergynet.org/schemas/epies-001-track-f-v1.json",
+  "title": "EPIES-001 Track F (TRACK_F_PCQ) Additive Extension Schema",
+  "type": "object",
+  "description": "Additive schema extension preserving EPIES-001-v1.1-RC1 unmodified.",
+  "required": [
+    "execution_mechanism",
+    "cognition_class",
+    "originating_operator_id",
+    "energy_telemetry_source"
+  ],
+  "properties": {
+    "execution_mechanism": {
+      "enum": [
+        "DIRECT_MODEL_INFERENCE",
+        "MODEL_COMPILED",
+        "MODEL_REENTRY",
+        "JIT_REUSE",
+        "LINKED_REUSE",
+        "COALESCER",
+        "REASONING_LEASE",
+        "SEMANTIC_CACHE_HIT",
+        "SKILL_PROMPT_INJECT",
+        "MACRO_TOOL_EXEC",
+        "DENIED_POLICY",
+        "GOVERNED_MODEL_FALLBACK"
+      ]
+    },
+    "cognition_class": {
+      "enum": [
+        "VERIFIED_EXECUTABLE_COGNITION",
+        "VERIFIED_COGNITION",
+        "CACHED_INFERENCE_OUTPUT",
+        "UNVERIFIED_INFERENCE_OUTPUT",
+        "DIRECT_MODEL_INFERENCE",
+        "DENIED",
+        "VERIFIER_REJECTED"
+      ]
+    },
+    "originating_operator_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "energy_telemetry_source": {
+      "enum": [
+        "ENERGY_NOT_OBSERVABLE",
+        "NVML_DCGM",
+        "HOST_RAPL",
+        "WALL_PDU"
+      ]
+    }
+  }
+}
