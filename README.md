@@ -66,6 +66,7 @@ exergynet-gbench-adapter --mode exergynet_governed --port 8091
 
 
 - **EPIES-001 Track F (Proposed Extension, DOI 10.5281/zenodo.24901534):** [docs/EPIES_001_TRACK_F.md](docs/EPIES_001_TRACK_F.md) · [PCQ Benchmark (10.5281/zenodo.24901526)](https://doi.org/10.5281/zenodo.24901526) · [ACQ-L1 Benchmark (10.5281/zenodo.24901532)](https://doi.org/10.5281/zenodo.24901532)
+- **EDT-BENCH-009 (Amazon Ergo 1.0 vs GEN0/GEN1, DOI 10.5281/zenodo.24944380):** [docs/EDT_BENCH_009_ERGO_COMPARATIVE.md](docs/EDT_BENCH_009_ERGO_COMPARATIVE.md) · [Zenodo 10.5281/zenodo.24944380](https://doi.org/10.5281/zenodo.24944380) · [Web Report](https://exergynet.org/research-edt-bench-009-ergo.html)
 
 *License: Apache-2.0. Neither Google DeepMind nor Hugging Face endorsed or audited these results.*
 

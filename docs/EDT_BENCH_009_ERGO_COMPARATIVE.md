@@ -1,6 +1,7 @@
 # Independent Comparative Evaluation of Amazon Ergo 1.0 with ExergyNet GEN0 and GEN1 Persistent Cognition
 
 **Study ID:** `EDT-BENCH-009`  
+**Zenodo DOI:** [10.5281/zenodo.24944380](https://doi.org/10.5281/zenodo.24944380) (Concept DOI `10.5281/zenodo.24944379` · [Zenodo Record 24944380](https://zenodo.org/records/24944380))  
 **Foundation Model:** `us.amazon.ergo-1.0` (Amazon Bedrock)  
 **Author / Publisher:** EDT INC (`ai@exergynet.org`)  
 **Disclosure Policy:** `WHAT-not-HOW` (Negative Findings & Boundaries Preserved)
