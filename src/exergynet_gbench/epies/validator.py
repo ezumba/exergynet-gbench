@@ -268,6 +268,7 @@ def validate_bundle(
     *,
     schema_path: Optional[Path] = None,
     min_level: str = "E2",
+    require_attestation: bool = False,
 ) -> Dict[str, Any]:
     errors: List[Dict[str, str]] = []
     warnings: List[Dict[str, str]] = []
@@ -677,6 +678,18 @@ def validate_bundle(
                             add_err("HOLM_BONFERRONI_MISMATCH", f"Comparison {idx} holm_bonferroni_p {comp['holm_bonferroni_p']} != {eh}")
 
             e3_ok = e2_ok and len(errors) == 0
+
+            # 5. EDT-BAAS-001 execution attestation gate (fail-closed)
+            att_path = bundle_dir / "architectural_attestation.json"
+            if att_path.exists() or require_attestation:
+                from .attestation import verify_attestation_file
+                att_res = verify_attestation_file(att_path)
+                reconstructed["architectural_attestation"] = att_res
+                if not att_res.get("passed"):
+                    for f in att_res.get("failures") or ["ARCHITECTURAL_ATTESTATION_FAILED"]:
+                        add_err("ARCHITECTURAL_ATTESTATION_FAILED", str(f))
+                    e3_ok = False
+                    e2_ok = False
 
         except ValidationErrorDetail as exc:
             add_err(exc.code, exc.message)

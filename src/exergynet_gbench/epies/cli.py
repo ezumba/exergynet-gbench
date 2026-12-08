@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+from .attestation import verify_attestation_file
 from .validator import validate_bundle
 from .workflow import (
     evaluate_memory_architecture,
@@ -30,8 +31,13 @@ def main(argv: list[str] | None = None) -> int:
     p_ver = sub.add_parser("verify", help="Verify an EPIES-001 submission bundle")
     p_ver.add_argument("bundle_dir", help="Path to submission bundle directory")
     p_ver.add_argument("--min-level", default="E2", choices=["E0", "E1", "E2", "E3", "E4"])
+    p_ver.add_argument("--require-attestation", action="store_true", help="Fail closed if EDT-BAAS-001 architectural_attestation.json is missing or invalid")
     p_ver.add_argument("--json", action="store_true", dest="as_json", help="Emit JSON output")
     p_ver.add_argument("--output", help="Optional path to export machine-readable JSON report")
+
+    p_att = sub.add_parser("attest", help="Run fail-closed EDT-BAAS-001 execution attestation gate on an attestation bundle")
+    p_att.add_argument("attestation_json", help="Path to architectural_attestation.json")
+    p_att.add_argument("--json", action="store_true", dest="as_json", help="Emit JSON output")
 
     p_rec = sub.add_parser("reconstruct", help="Independently reconstruct metrics from raw JSONLs")
     p_rec.add_argument("bundle_dir", help="Path to submission bundle directory")
@@ -54,11 +60,20 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "verify":
-        res = validate_bundle(Path(args.bundle_dir), min_level=args.min_level)
+        res = validate_bundle(
+            Path(args.bundle_dir),
+            min_level=args.min_level,
+            require_attestation=bool(args.require_attestation),
+        )
         out_str = format_certification_report(res, "json" if args.as_json else "text")
         print(out_str, end="")
         _write_optional(args.output, json.dumps(res, indent=2) + "\n")
         return 0 if res["ok"] else 1
+
+    if args.command == "attest":
+        res = verify_attestation_file(Path(args.attestation_json))
+        print(json.dumps(res, indent=2))
+        return 0 if res["passed"] else 1
 
     if args.command == "reconstruct":
         res = reconstruct_metrics(Path(args.bundle_dir))
