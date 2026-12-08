@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from .attestation import verify_attestation_file
+from .publication_gates import evaluate_publication_qualification
 from .validator import validate_bundle
 from .workflow import (
     evaluate_memory_architecture,
@@ -38,6 +39,10 @@ def main(argv: list[str] | None = None) -> int:
     p_att = sub.add_parser("attest", help="Run fail-closed EDT-BAAS-001 execution attestation gate on an attestation bundle")
     p_att.add_argument("attestation_json", help="Path to architectural_attestation.json")
     p_att.add_argument("--json", action="store_true", dest="as_json", help="Emit JSON output")
+
+    p_pub = sub.add_parser("pub-gate", help="Run fail-closed PUB-GATE-01..08 publication qualification gate on a campaign manifest")
+    p_pub.add_argument("manifest_json", help="Path to publication qualification manifest JSON")
+    p_pub.add_argument("--output", help="Optional path to export machine-readable gate evaluation report")
 
     p_rec = sub.add_parser("reconstruct", help="Independently reconstruct metrics from raw JSONLs")
     p_rec.add_argument("bundle_dir", help="Path to submission bundle directory")
@@ -73,6 +78,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "attest":
         res = verify_attestation_file(Path(args.attestation_json))
         print(json.dumps(res, indent=2))
+        return 0 if res["passed"] else 1
+
+    if args.command == "pub-gate":
+        manifest = json.loads(Path(args.manifest_json).read_text(encoding="utf-8"))
+        res = evaluate_publication_qualification(manifest)
+        out_str = json.dumps(res, indent=2) + "\n"
+        print(out_str, end="")
+        _write_optional(args.output, out_str)
         return 0 if res["passed"] else 1
 
     if args.command == "reconstruct":

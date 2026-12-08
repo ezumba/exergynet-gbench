@@ -335,3 +335,160 @@ def test_positive_end_to_end_gen0_and_gen1_pass_and_pipeline_blocks_missing_atte
     v_fail = validate_bundle(epies_dir, require_attestation=True)
     assert v_fail["ok"] is False
     assert any(e["code"] == "ARCHITECTURAL_ATTESTATION_FAILED" for e in v_fail["errors"])
+
+
+def test_baas_v2_runner_enforcement_cold_mature_and_raw_dedup(tmp_path: Path):
+    import pytest
+    from exergynet_gbench import BaasAttestationError, enforce_baas_v2_or_raise
+
+    # 1. Duplicate raw JSONL item_id rejected
+    dup_dir = tmp_path / "dup"
+    dup_dir.mkdir(parents=True, exist_ok=True)
+    dup_rows = [
+        {"question_id": "q1", "correct": True, "cost_usd": 0.01},
+        {"question_id": "q1", "correct": True, "cost_usd": 0.01},
+    ]
+    dup_paths = _setup_raw_files(dup_dir, dup_rows)
+    res_raw_dup = evaluate_architectural_attestation(
+        BenchmarkAttestationBundle(
+            benchmark_id="B_RAW_DUP",
+            publication_target="https://exergynet.org/b",
+            dataset_name="D",
+            arms=[
+                ArmAttestationRecord(
+                    arm_id="NATIVE_DUP",
+                    architecture_claim="NATIVE",
+                    model_id="m",
+                    system_prompt_sha256="1" * 64,
+                    dataset_sha256="2" * 64,
+                    sample_count=2,
+                    uncached_model_calls=2,
+                    claimed_accuracy_pct=100.0,
+                    reconstructed_accuracy_pct=100.0,
+                    claimed_cost_usd=0.02,
+                    reconstructed_cost_usd=0.02,
+                    **dup_paths,
+                )
+            ],
+        )
+    )
+    assert res_raw_dup["passed"] is False
+    assert any("RAW_JSONL_DUPLICATE_ITEM_ID" in f for f in res_raw_dup["failures"])
+
+    # 2. Mature elision with invalid elision_source="LOCAL_WAL" rejected
+    wal_dir = tmp_path / "wal"
+    wal_dir.mkdir(parents=True, exist_ok=True)
+    ok_rows = [
+        {"question_id": "q1", "correct": True, "cost_usd": 0.0},
+        {"question_id": "q2", "correct": True, "cost_usd": 0.0},
+    ]
+    ok_paths = _setup_raw_files(wal_dir, ok_rows)
+    res_wal_src = evaluate_architectural_attestation(
+        BenchmarkAttestationBundle(
+            benchmark_id="B_WAL_SRC",
+            publication_target="https://exergynet.org/b",
+            dataset_name="D",
+            arms=[
+                ArmAttestationRecord(
+                    arm_id="M_WAL",
+                    architecture_claim="GEN1_PRODUCTION_MATURE",
+                    model_id="m",
+                    system_prompt_sha256="1" * 64,
+                    dataset_sha256="2" * 64,
+                    sample_count=2,
+                    uncached_model_calls=0,
+                    gen1_sidecar_version="v3.2-global-prod",
+                    gen1_receipt_count=2,
+                    gen1_receipt_arch_used="gen1",
+                    gen1_authority_engine="REAL_LNES22_SERVER",
+                    gen1_receipts=[
+                        _make_gen1_receipt("q1", "req_w1", elision_source="LOCAL_WAL", model_invoked=False),
+                        _make_gen1_receipt("q2", "req_w2", elision_source="JIT_REUSE", model_invoked=False),
+                    ],
+                    claimed_accuracy_pct=100.0,
+                    reconstructed_accuracy_pct=100.0,
+                    claimed_cost_usd=0.0,
+                    reconstructed_cost_usd=0.0,
+                    **ok_paths,
+                )
+            ],
+        )
+    )
+    assert res_wal_src["passed"] is False
+    assert any("INVALID_MATURE_ELISION_SOURCE" in f for f in res_wal_src["failures"])
+
+    # 3. GEN1_PRODUCTION_COLD with zero model_invoked receipts rejected
+    res_cold_zero = evaluate_architectural_attestation(
+        BenchmarkAttestationBundle(
+            benchmark_id="B_COLD_ZERO",
+            publication_target="https://exergynet.org/b",
+            dataset_name="D",
+            arms=[
+                ArmAttestationRecord(
+                    arm_id="C_FAKE",
+                    architecture_claim="GEN1_PRODUCTION_COLD",
+                    model_id="m",
+                    system_prompt_sha256="1" * 64,
+                    dataset_sha256="2" * 64,
+                    sample_count=2,
+                    uncached_model_calls=2,
+                    gen1_sidecar_version="v3.2-global-prod",
+                    gen1_receipt_count=2,
+                    gen1_receipt_arch_used="gen1",
+                    gen1_authority_engine="REAL_LNES22_SERVER",
+                    gen1_receipts=[
+                        _make_gen1_receipt("q1", "req_c1", elision_source="JIT_REUSE", model_invoked=False),
+                        _make_gen1_receipt("q2", "req_c2", elision_source="JIT_REUSE", model_invoked=False),
+                    ],
+                    claimed_accuracy_pct=100.0,
+                    reconstructed_accuracy_pct=100.0,
+                    claimed_cost_usd=0.0,
+                    reconstructed_cost_usd=0.0,
+                    **ok_paths,
+                )
+            ],
+        )
+    )
+    assert res_cold_zero["passed"] is False
+    assert any("GEN1_COLD_ZERO_MODEL_INVOCATIONS_IN_RECEIPTS" in f for f in res_cold_zero["failures"])
+
+    # 4. enforce_baas_v2_or_raise fails closed on invalid bundle and writes file on valid bundle
+    out_file = tmp_path / "att.json"
+    with pytest.raises(BaasAttestationError):
+        enforce_baas_v2_or_raise(
+            {
+                "benchmark_id": "BAD",
+                "publication_target": "https://exergynet.org/bad",
+                "dataset_name": "D",
+                "arms": [],
+            },
+            out_file,
+        )
+    assert not out_file.exists()
+
+    valid_dict = {
+        "benchmark_id": "GOOD_NATIVE",
+        "publication_target": "https://exergynet.org/good",
+        "dataset_name": "D",
+        "estimated_spend_usd": 0.0,
+        "authorized_ceiling_usd": 1.0,
+        "arms": [
+            {
+                "arm_id": "NATIVE_OK",
+                "architecture_claim": "NATIVE",
+                "model_id": "m",
+                "system_prompt_sha256": "1" * 64,
+                "dataset_sha256": "2" * 64,
+                "sample_count": 2,
+                "uncached_model_calls": 2,
+                "claimed_accuracy_pct": 100.0,
+                "reconstructed_accuracy_pct": 100.0,
+                "claimed_cost_usd": 0.0,
+                "reconstructed_cost_usd": 0.0,
+                **ok_paths,
+            }
+        ],
+    }
+    rep = enforce_baas_v2_or_raise(valid_dict, out_file)
+    assert rep["passed"] is True
+    assert out_file.is_file()

@@ -55,6 +55,23 @@ GEN1_LIVE_PRODUCTION_CLASSES = {
     "GEN1_TOOL_PASSTHROUGH",
 }
 
+ALLOWED_GEN1_PRODUCTION_ELISION_SOURCES = {
+    "JIT_REUSE",
+    "LINKED_REUSE",
+    "VERIFIED_LEASE",
+    "VERIFIED_COALESCER",
+    "GOVERNED_FALLBACK",
+}
+
+
+class BaasAttestationError(RuntimeError):
+    """Fail-closed exception raised when EDT-BAAS-001-v2.0 attestation rejects a benchmark bundle."""
+
+    def __init__(self, report: dict[str, Any]) -> None:
+        self.report = report
+        failures = "; ".join(report.get("failures") or ["UNKNOWN_ATTESTATION_FAILURE"])
+        super().__init__(f"{BAAS_VERSION} ATTESTATION FAILED ({report.get('benchmark_id', '?')}): {failures}")
+
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -215,10 +232,15 @@ def _reconstruct_raw_jsonl(arm: ArmAttestationRecord, arm_fails: list[str]) -> s
     if abs(raw_cost - arm.claimed_cost_usd) > 1e-4:
         arm_fails.append(f"{arm.arm_id}:RAW_JSONL_COST_MISMATCH:${raw_cost:.6f}!=${arm.claimed_cost_usd:.6f}")
 
-    for r in rows:
+    for idx, r in enumerate(rows):
         iid = str(r.get("question_id") or r.get("item_id") or "").strip()
-        if iid:
-            item_ids.add(iid)
+        if not iid:
+            arm_fails.append(f"{arm.arm_id}:RAW_JSONL_MISSING_ITEM_ID:row_{idx}")
+            break
+        if iid in item_ids:
+            arm_fails.append(f"{arm.arm_id}:RAW_JSONL_DUPLICATE_ITEM_ID:{iid}")
+            break
+        item_ids.add(iid)
     return item_ids
 
 
@@ -385,11 +407,17 @@ def evaluate_architectural_attestation(bundle: BenchmarkAttestationBundle) -> di
                         arm_fails.append(f"{arm.arm_id}:TOOL_PASSTHROUGH_MISCLASSIFIED_AS_COGNITION:{r.item_id}")
                         break
                 if arm.architecture_claim == "GEN1_PRODUCTION_MATURE" and not r.model_invoked:
+                    if r.elision_source not in ALLOWED_GEN1_PRODUCTION_ELISION_SOURCES:
+                        arm_fails.append(f"{arm.arm_id}:INVALID_MATURE_ELISION_SOURCE:{r.elision_source}:{r.item_id}")
+                        break
                     if not r.witness_quorum_met or r.witness_verified_count < 2:
                         arm_fails.append(f"{arm.arm_id}:MATURE_ELISION_WITHOUT_WITNESS_QUORUM:{r.item_id}")
                         break
                 seen_items.add(r.item_id)
                 seen_global_request_ids.add(r.request_id)
+            if arm.architecture_claim == "GEN1_PRODUCTION_COLD" and arm.gen1_receipts:
+                if not any(r.model_invoked for r in arm.gen1_receipts):
+                    arm_fails.append(f"{arm.arm_id}:GEN1_COLD_ZERO_MODEL_INVOCATIONS_IN_RECEIPTS")
             if raw_item_ids and seen_items and seen_items != raw_item_ids:
                 arm_fails.append(f"{arm.arm_id}:GEN1_RECEIPT_ITEM_MISMATCH")
 
@@ -451,3 +479,18 @@ def verify_attestation_file(path: Path) -> dict[str, Any]:
         }
     data = json.loads(path.read_text(encoding="utf-8"))
     return evaluate_attestation_dict(data)
+
+
+def enforce_baas_v2_or_raise(
+    bundle_dict: dict[str, Any],
+    attestation_out_path: Path | str | None = None,
+) -> dict[str, Any]:
+    """Fail-closed runner gate: evaluates EDT-BAAS-001-v2.0, persists bundle if valid, raises BaasAttestationError on failure."""
+    report = evaluate_attestation_dict(bundle_dict)
+    if not report["passed"]:
+        raise BaasAttestationError(report)
+    if attestation_out_path is not None:
+        out_p = Path(attestation_out_path)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(json.dumps(bundle_dict, indent=2) + "\n", encoding="utf-8")
+    return report
